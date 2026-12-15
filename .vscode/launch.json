@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AuraSync}",
+            "name": "Debug AuraSync",
+            "target": "AuraSync",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug AuraSync"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AuraSync}",
+            "name": "Release AuraSync",
+            "target": "AuraSync",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release AuraSync"
+        }
+    ]
+}
