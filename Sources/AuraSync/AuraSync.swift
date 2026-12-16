@@ -1,13 +1,28 @@
 import Foundation
+import AppKit
 
 @main
 struct AuraSync {
 
     @MainActor
-    static func main() async {
+    static func main() {
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+
+        Task { @MainActor in
+            await runLyricsEngine()
+        }
+
+        app.run()
+    }
+
+    @MainActor
+    static func runLyricsEngine() async {
 
         let spotify = SpotifyService()
         let lyricsService = LyricsService()
+        let wallpaperService = DesktopWallpaperService()
 
         var previousTrack: [String]? = nil
         var parsedLyrics: [LyricLine] = []
@@ -18,11 +33,15 @@ struct AuraSync {
         while !Task.isCancelled {
 
             guard let track = spotify.getCurrentTrack() else {
+
                 previousTrack = nil
                 parsedLyrics = []
                 previousLine = nil
 
-try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(
+                    nanoseconds: 1_000_000_000
+                )
+
                 continue
             }
 
@@ -33,7 +52,7 @@ try? await Task.sleep(nanoseconds: 1_000_000_000)
                 String(track.duration)
             ]
 
-            // Detect a new song
+            // MARK: - Detect New Song
 
             if trackKey != previousTrack {
 
@@ -45,6 +64,12 @@ try? await Task.sleep(nanoseconds: 1_000_000_000)
                 print("Song:", track.song)
                 print("Artist:", track.artist)
                 print("-------------------------")
+
+                // Change wallpaper
+
+                wallpaperService.showNextWallpaper()
+
+                // Fetch lyrics
 
                 do {
                     let lyrics = try await lyricsService.fetchLyrics(
@@ -71,7 +96,7 @@ try? await Task.sleep(nanoseconds: 1_000_000_000)
                 continue
             }
 
-            // Find the current lyric
+            // MARK: - Synchronize Lyrics
 
             if track.status == "playing" {
 
@@ -84,14 +109,14 @@ try? await Task.sleep(nanoseconds: 1_000_000_000)
                     previousLine = currentLine
 
                     if let index = currentLine {
-
                         print(parsedLyrics[index].text)
-
                     }
                 }
             }
 
-try? await Task.sleep(nanoseconds: 500_000_000)
+            try? await Task.sleep(
+                nanoseconds: 500_000_000
+            )
         }
     }
 }
