@@ -10,7 +10,8 @@ struct TrackInfo {
 }
 
 @MainActor
-struct SpotifyService {
+final class SpotifyService {
+    private(set) var status = "Waiting for Spotify"
 
     private let appleScript: NSAppleScript?
 
@@ -45,6 +46,7 @@ struct SpotifyService {
 
     func getCurrentTrack() -> TrackInfo? {
 
+        status = "Waiting for Spotify"
         guard let appleScript = appleScript else {
             return nil
         }
@@ -53,8 +55,13 @@ struct SpotifyService {
 
         let result = appleScript.executeAndReturnError(&error)
 
-        if let error = error {
-            print("Spotify error:", error)
+        if error != nil {
+            status = "Check Spotify Automation access"
+            return nil
+        }
+
+        if result.atIndex(2)?.stringValue == "" {
+            status = "Waiting for a track with artist info"
             return nil
         }
 
@@ -67,7 +74,7 @@ struct SpotifyService {
             let status = result.atIndex(6)?.stringValue,
             let durationValue = Double(duration),
             let positionValue = Double(position),
-            !artist.isEmpty
+            durationValue.isFinite, durationValue >= 0, durationValue < 1e9, positionValue.isFinite
         else {
             return nil
         }
