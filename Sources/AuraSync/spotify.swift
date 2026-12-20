@@ -15,7 +15,9 @@ final class SpotifyService {
 
     private let appleScript: NSAppleScript?
 
-    init() {
+    let player: String
+    init(player: String = "Spotify") {
+        self.player = player
 
         let script = """
         if application "Spotify" is not running then
@@ -41,12 +43,14 @@ final class SpotifyService {
         end tell
         """
 
-        appleScript = NSAppleScript(source: script)
+        let source = player == "Music" ? script.replacingOccurrences(of: "Spotify", with: "Music")
+            .replacingOccurrences(of: " / 1000", with: "") : script
+        appleScript = NSAppleScript(source: source)
     }
 
     func getCurrentTrack() -> TrackInfo? {
 
-        status = "Waiting for Spotify"
+        status = "Waiting for " + player
         guard let appleScript = appleScript else {
             return nil
         }
@@ -56,7 +60,7 @@ final class SpotifyService {
         let result = appleScript.executeAndReturnError(&error)
 
         if error != nil {
-            status = "Check Spotify Automation access"
+            status = "Check player Automation access"
             return nil
         }
 
@@ -87,5 +91,19 @@ final class SpotifyService {
             position: positionValue,
             status: status
         )
+    }
+
+    func command(_ command: String) {
+        guard ["previous track", "playpause", "next track"].contains(command) else { return }
+        NSAppleScript(source: "tell application \"\(player)\" to \(command)")?.executeAndReturnError(nil)
+    }
+
+    func coverData() async -> Data? {
+        if player == "Music" {
+            return NSAppleScript(source: "tell application \"Music\" to get raw data of artwork 1 of current track")?.executeAndReturnError(nil).data
+        }
+        guard let address = NSAppleScript(source: "tell application \"Spotify\" to get artwork url of current track")?.executeAndReturnError(nil).stringValue,
+              let url = URL(string: address), url.scheme == "https" else { return nil }
+        return try? await URLSession.shared.data(from: url).0
     }
 }

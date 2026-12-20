@@ -1,0 +1,26 @@
+Validation macro F1
+baseline 0.599
+linear-1 0.625
+linear-10 0.592
+linear-100 0.560
+rbf-1 0.637
+rbf-10 0.606
+rbf-100 0.595
+Selected rbf-1
+Test split
+              precision    recall  f1-score   support
+
+     ambient      0.625     0.500     0.556        10
+   classical      1.000     0.700     0.824        10
+  electronic      0.500     0.900     0.643        10
+experimental      0.375     0.300     0.333        10
+        folk      0.600     0.900     0.720        10
+      hiphop      0.800     0.800     0.800        10
+        jazz      0.857     0.600     0.706        10
+         pop      0.500     0.300     0.375        10
+        punk      0.727     0.800     0.762        10
+        rock      0.700     0.700     0.700        10
+
+    accuracy                          0.650       100
+   macro avg      0.668     0.650     0.642       100
+weighted avg      0.668     0.650     0.642       100

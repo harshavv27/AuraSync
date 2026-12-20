@@ -18,7 +18,12 @@ with contextlib.redirect_stdout(sys.stderr):
         embedding = encoder.get_audio_embedding_from_data(
             x=samples.copy().reshape(1, -1), use_tensor=False
         )
-    classifier = joblib.load(Path(__file__).parent / "models/clap_genre.joblib")
+    classifier = joblib.load(Path(__file__).parent / "models/selected_genre.joblib")
     scores = classifier.predict_proba(embedding)[0]
     winner = scores.argmax()
-print(classifier.classes_[winner], float(scores[winner]))
+    prompts = ["energetic intense dance music", "happy upbeat joyful music", "sad melancholic music",
+               "peaceful relaxing music", "romantic love song"]
+    with torch.inference_mode():
+        moods = encoder.get_text_embedding(prompts, use_tensor=False)
+    best = int((embedding @ moods.T).argmax())
+print(classifier.classes_[winner], float(scores[winner]), ["Energetic", "Happy", "Sad", "Peaceful", "Romantic"][best])

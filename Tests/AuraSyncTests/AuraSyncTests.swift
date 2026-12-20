@@ -27,3 +27,16 @@ func liveAudioPrediction() throws {
     #expect((0...1).contains(result.confidence))
     #expect(["rock", "classical", "pop", "indie-chill", "hip-hop"].contains(result.collection))
 }
+
+@Test func spectrumDistinguishesBassAndTreble() throws {
+    func peak(_ frequency: Double) throws -> Int {
+        var spectrum = Spectrum()
+        let signal = (0..<2048).map { Float(sin(2 * Double.pi * frequency * Double($0) / 48000)) }
+        spectrum.update(signal, time: 1)
+        return try #require(spectrum.bands.indices.max { spectrum.bands[$0] < spectrum.bands[$1] })
+    }
+    let bass = try peak(94)
+    let treble = try peak(6000)
+    #expect(bass < 8)
+    #expect(treble > 15)
+}

@@ -5,6 +5,7 @@ import Accelerate
 struct Prediction: Sendable {
     let label: String
     let confidence: Double
+    let mood: String
 
     var collection: String {
         switch label {
@@ -17,8 +18,10 @@ struct Prediction: Sendable {
     }
 
     static func classify(_ samples: [Float]) throws -> Prediction {
-        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("ML")
+        let installed = URL.applicationSupportDirectory.appendingPathComponent("AuraSync/ML")
+        let folder = FileManager.default.fileExists(atPath: installed.appendingPathComponent("live_genre.py").path) ? installed : checkout
         let process = Process()
         process.executableURL = folder.appendingPathComponent(".venv-clap/bin/python")
         process.arguments = [folder.appendingPathComponent("live_genre.py").path]
@@ -42,9 +45,9 @@ struct Prediction: Sendable {
         }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         let words = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isWhitespace)
-        guard process.terminationStatus == 0, words.count == 2,
+        guard process.terminationStatus == 0, words.count == 3,
               let score = Double(words[1]) else { throw CocoaError(.fileReadCorruptFile) }
-        return Prediction(label: String(words[0]), confidence: score)
+        return Prediction(label: String(words[0]), confidence: score, mood: String(words[2]))
     }
 }
 
@@ -52,19 +55,22 @@ final class SpotifyAudio: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
     // All sample state is confined to the stream's serial output queue.
     private let queue = DispatchQueue(label: "AuraSync.audio")
     private var samples: [Float] = []
+    private var spectrum = Spectrum()
+    private let bundleID: String
     private var lastUpdate = 0.0
-    private let receive: @MainActor @Sendable (Float, [Float]?) -> Void
+    private let receive: @MainActor @Sendable (Float, [Float]?, [Double], Bool) -> Void
     private let failed: @MainActor @Sendable () -> Void
 
-    init(receive: @escaping @MainActor @Sendable (Float, [Float]?) -> Void,
+    init(bundleID: String, receive: @escaping @MainActor @Sendable (Float, [Float]?, [Double], Bool) -> Void,
          failed: @escaping @MainActor @Sendable () -> Void) {
+        self.bundleID = bundleID
         self.receive = receive
         self.failed = failed
     }
 
     func start() async throws -> SCStream {
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
-        let apps = content.applications.filter { $0.bundleIdentifier == "com.spotify.client" }
+        let apps = content.applications.filter { $0.bundleIdentifier == bundleID }
         guard let screen = content.displays.first, !apps.isEmpty else { throw CocoaError(.fileNoSuchFile) }
         let filter = SCContentFilter(display: screen, including: apps, exceptingWindows: [])
         let config = SCStreamConfiguration()
@@ -102,8 +108,9 @@ final class SpotifyAudio: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
             if samples.count == 480000 { clip = samples }
         }
         let now = ProcessInfo.processInfo.systemUptime
+        spectrum.update(audio, time: now)
         guard now - lastUpdate >= 0.05 || clip != nil else { return }
         lastUpdate = now
-        Task { @MainActor [clip] in receive(min(1, level * 5), clip) }
+        Task { @MainActor [clip, bands = spectrum.bands, beat = spectrum.beat] in receive(min(1, level * 5), clip, bands, beat) }
     }
 }

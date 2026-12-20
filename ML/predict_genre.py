@@ -31,7 +31,7 @@ if __name__ == "__main__":
     if args.clap:
         from clap_features import extract_embedding, load_model
         embedding = extract_embedding(args.audio, load_model())
-        model = joblib.load(Path(__file__).parent / "models/clap_genre.joblib")
+        model = joblib.load(Path(__file__).parent / "models/selected_genre.joblib")
         scores = model.predict_proba(embedding.reshape(1, -1))[0]
         ranked = sorted(zip(model.classes_, scores), key=lambda pair: pair[1], reverse=True)
     else:

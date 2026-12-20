@@ -1,4 +1,4 @@
-// swift-tools-version: 6.4
+// swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -17,17 +17,11 @@ let package = Package(
             resources: [
                 .copy("Wallpapers/classical"), .copy("Wallpapers/hip-hop"),
                 .copy("Wallpapers/indie-chill"), .copy("Wallpapers/pop"), .copy("Wallpapers/rock")
-            ],
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-            ],
+            ]
         ),
         .testTarget(
             name: "AuraSyncTests",
-            dependencies: ["AuraSync"],
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-            ],
+            dependencies: ["AuraSync"]
         ),
     ]
 )

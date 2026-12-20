@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 struct LyricsResponse: Decodable {
@@ -31,6 +32,12 @@ struct LyricsService {
             throw URLError(.badURL)
         }
 
+        let name = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let folder = URL.cachesDirectory.appendingPathComponent("AuraSync/Lyrics")
+        let file = folder.appendingPathComponent(name)
+        if let data = try? Data(contentsOf: file), let cached = try? JSONDecoder().decode(LyricsResponse.self, from: data) {
+            return cached
+        }
         var request = URLRequest(url: url)
 
         request.setValue(
@@ -52,6 +59,10 @@ struct LyricsService {
             from: data
         )
 
+        if lyrics.syncedLyrics != nil {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? data.write(to: file, options: .atomic)
+        }
         return lyrics
     }
 }

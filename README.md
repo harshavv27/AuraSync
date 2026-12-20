@@ -1,21 +1,42 @@
-# AuraSync
+# AuraSync 2
 
-Open `dist/AuraSync.app` or run `swift run AuraSync` with the macOS Spotify desktop player. The Settings window opens automatically on launch. The ♫ AuraSync menu shows the current song and opens Settings. Choose Offline demo to explore the artwork and simulated pulses without playing music. Quit to reveal your usual desktop.
+AuraSync brings synchronized lyrics, animated wallpapers and a compact music player to macOS. Choose Spotify or Apple Music, or try the offline demo with illustrated artwork and simulated audio.
 
-## Desktop
+[Download the latest release](https://github.com/harshavv27/AuraSync/releases/latest) · [Model evaluation](ML/report/evaluation.txt) · [Confusion matrix](ML/report/confusion.png)
 
-Settings offers a live preview, track progress, automatic or pinned collections, manual artwork rotation, dimming, caption size, and motion controls. The desktop layer sits behind icons on the primary display. Reduce Motion disables the zoom, transitions and pulses. Tracks without synced lyrics show the song title. Spotify entries with no artist information leave the desktop clear.
+<img src="scripts/player.png" width="350" alt="AuraSync settings and track preview">
 
-## Live playback
+## Keep lyrics above your work
 
-Allow Automation access to Spotify when macOS prompts. MusicBrainz receives the artist name and LRCLIB receives the song, artist, album and duration. Unrecognized artists fall back to indie-chill. The overlay follows Spotify's playback position, including seeks.
+Turn on **Player → Floating lyrics above other apps**. The panel stays on the primary display across Spaces. Clicks pass through to the app underneath. Use **Lyrics & audio** to choose top or bottom, change opacity and type size, or turn off desktop captions independently. Karaoke estimates word timing between lyric lines. Songs without synced lyrics display their title and artist.
 
-Enable **Analyze Spotify audio locally** in Settings for reactive pulses and genre prediction. macOS may request Screen & System Audio Recording access. If it requires a restart, quit and reopen AuraSync. The capture filter targets Spotify and only audio samples are consumed. The app sends a ten-second mono sample to the local Python process through a pipe. Artist tags provide artwork while the model loads or when capture or inference fails. A manual collection overrides predictions.
+<img src="scripts/lyrics.png" width="660" alt="Floating lyrics with the current word highlighted">
 
-The Swift app bundles artwork. Audio inference depends on the ML folder at the original build location, including the .venv-clap Python environment, cached encoder resources, checkpoint under data/clap and models/clap_genre.joblib. Rebuild after moving the project. The desktop and artist-tag features work independently of Python.
+The mini player sits under the camera or in the upper right corner. Use its buttons to go back, pause or skip. The ♫ AuraSync menu also provides shortcuts for floating lyrics (⇧⌘L) and the next wallpaper (⌘N) while the app is active.
 
-## Build and evaluation
+<img src="scripts/mini.png" width="360" alt="Compact player with track progress and playback buttons">
 
-Use Swift 6.4 on macOS. Run `scripts/package-app.sh` to generate a locally signed release app. Run `swift test` for artwork and lyric tests. Set AURASYNC_TEST_PCM to the absolute path of a 10-second 48 kHz mono little-endian Float32 raw audio file to exercise the Swift-to-CLAP bridge during tests.
+## Make it yours
 
-From this checkout, run `ML/.venv-clap/bin/python ML/predict_genre.py --clap /path/to/song.mp3` for three ranked genres or `ML/.venv/bin/python ML/predict_genre.py /path/to/song.mp3` for the acoustic-feature model. Rebuild the CLAP classifier using `ML/.venv/bin/python ML/train_clap.py` with the saved embeddings. The classifier achieved 62% accuracy and 0.612 macro F1 on 100 held-out tracks using three averaged segments per track. Live mode uses one segment and has no separate accuracy measurement.
+- **Art** lets you drop in images, dim the wallpaper, pin a collection and remember favorites for individual artists. Enable all displays to mirror the wallpaper. Automatic mode uses artist tags and saved preferences.
+- **Atmosphere** adds moving stars, clouds, rain or a skyline. Mood and song section labels are estimates. Repeated lines suggest a chorus, and a strong bass onset can indicate an energy peak. Energy saver suspends animated effects and audio analysis.
+- **Recap** shows local listening time, weekly moods, top genres, artists and recent plays. You can disable history or clear it here. Demo playback is excluded.
+- **Player** includes launch at login. macOS may require approval under Login Items.
+
+## Install and run
+
+Open the DMG and drag AuraSync to Applications. Builds are locally signed and have no Apple notarization. Alternatively, use Swift 6 on macOS 13 or later and run `swift run AuraSync --demo` or `scripts/package-app.sh`. The script creates `dist/AuraSync.app` and `dist/AuraSync.dmg`. Quit from the menu bar to reveal your usual desktop.
+
+Allow Automation access to your chosen desktop player. MusicBrainz receives the artist name, LRCLIB receives track metadata, and Spotify provides cover art. Synced lyrics are cached locally. Artist tags and online lyrics work independently of Python.
+
+## Optional local audio analysis
+
+Enable **Lyrics & audio → Analyze player audio locally** and grant macOS capture access to use the 23-band spectrum and bass pulses. The capture filter targets the selected player. A ten-second, 48 kHz mono sample is passed in memory to the local CLAP helper. The app uses artist tags if the model is unavailable or its genre confidence is low.
+
+The DMG excludes the Python environment and multi-gigabyte model weights. For local inference, use the original build checkout or copy the ML folder to `~/Library/Application Support/AuraSync/ML`. Create a Python 3.12 environment there named `.venv-clap` and install the packages listed in `ML/requirements-live.txt`. Place the LAION CLAP music checkpoint at `data/clap/music_audioset_epoch_15_esc_90.14.pt` under ML. Run `.venv-clap/bin/python predict_genre.py --clap /path/to/song.mp3` from ML once online to populate the encoder cache. The app uses offline inference.
+
+## Evaluation
+
+With the local FreeTzan dataset under ML/data/freetzan, run `ML/clap_features.py`, `ML/train_clap.py` and `ML/evaluate.py` in sequence. The validation split selected an RBF SVM. It classified 65 of 100 test tracks correctly with macro F1 of 0.642. The baseline achieved 62% accuracy. These scores use three averaged segments per track. Accuracy for single-segment live inference and prompt-based moods is unmeasured.
+
+Run `swift test` for artwork, spectrum and seeking checks. Set AURASYNC_TEST_PCM to the absolute path of ten seconds of raw little-endian Float32 mono audio at 48 kHz to exercise the Python bridge too.
